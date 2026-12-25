@@ -122,6 +122,16 @@ const lienFiche = (t) => `#/fiche/${encodeURIComponent(t)}`;
 const points = (liste, classe, symbole) => (liste?.length ? `<ul class="points ${classe}">${liste.map((e) => `<li data-s="${symbole}">${esc(e)}</li>`).join('')}</ul>` : '');
 
 /** Courbe SVG simple : séries de points [{x: ms, y}], couleurs CSS. */
+// Une seule courbe : valeur de DÉPART → valeur d'ARRIVÉE (avant le 25/12/2026, « min → max » se lisait comme une
+// progression même quand la courbe baissait) ; plusieurs courbes : plage des valeurs, dite comme telle.
+function etendue(series, ys) {
+  if (series.length === 1 && series[0].points.length) {
+    const pts = series[0].points;
+    return `${euros(pts[0].y)} → ${euros(pts[pts.length - 1].y)}`;
+  }
+  return `entre ${euros(Math.min(...ys))} et ${euros(Math.max(...ys))}`;
+}
+
 function courbe(series, hauteur = 150) {
   const tous = series.flatMap((s) => s.points);
   if (tous.length < 2) return '';
@@ -137,7 +147,7 @@ function courbe(series, hauteur = 150) {
   const lignes = series.map((s) => `<polyline fill="none" stroke="${s.couleur}" stroke-width="2" stroke-linejoin="round" ${s.pointille ? 'stroke-dasharray="5 4"' : ''} points="${s.points.map((p) => `${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join(' ')}"/>`).join('');
   const legende = series.map((s) => `<span><i style="background:${s.couleur}"></i>${esc(s.nom)}</span>`).join('');
   return `<svg class="courbe" viewBox="0 0 ${L} ${H}" role="img" aria-label="Évolution">${grille}${lignes}</svg>
-    <div class="legende">${legende}<span style="margin-left:auto">${etat.masque ? '' : `${euros(Math.min(...ys))} → ${euros(Math.max(...ys))}`}</span></div>`;
+    <div class="legende">${legende}<span style="margin-left:auto">${etat.masque ? '' : etendue(series, ys)}</span></div>`;
 }
 
 function barrePoche(p) {
